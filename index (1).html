@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unser Tag</title>
+<style>
+  body{margin:0;background:#fff5f3;color:#3d2630;font-family:Georgia,serif;line-height:1.5}
+  main{max-width:640px;margin:0 auto;padding:24px 16px}
+  h1,h2{text-align:center;color:#a8324f}
+  .karten{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  button{font:inherit;cursor:pointer;border:2px solid #f0c9d0;border-radius:14px;background:#fff;color:inherit;padding:14px}
+  .karte span{display:block;font-size:2rem}
+  .karte.an{background:#a8324f;border-color:#a8324f;color:#fff}
+  .haupt{display:block;margin:20px auto;background:#a8324f;border-color:#a8324f;color:#fff;text-align:center}
+  ol{list-style:none;padding:0;border-left:3px solid #a8324f;margin-left:8px}
+  li{margin:0 0 16px;padding-left:16px}
+  a.haupt{width:fit-content;text-decoration:none;border-radius:14px;padding:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Unser Jahrestag ❤️</h1>
+  <div id="spiel" aria-live="polite"></div>
+</main>
+<script>
+// HIER ANPASSEN: Aktivitäten (dauer in Minuten)
+const A = {
+  cafe:    {icon:"🥐", name:"Frühstück im Café",   dauer:75},
+  bett:    {icon:"🥞", name:"Frühstück im Bett",   dauer:60},
+  park:    {icon:"🌳", name:"Spaziergang im Park", dauer:60},
+  museum:  {icon:"🖼️", name:"Museum",              dauer:90},
+  markt:   {icon:"🎄", name:"Weihnachtsmarkt",     dauer:90},
+  eis:     {icon:"⛸️", name:"Eislaufen",           dauer:90},
+  essen:   {icon:"🍽️", name:"Abendessen gehen",    dauer:105},
+  kochen:  {icon:"🍝", name:"Zusammen kochen",     dauer:105},
+  film:    {icon:"🎬", name:"Filmabend",           dauer:120},
+  spiele:  {icon:"🎲", name:"Spieleabend",         dauer:90}
+};
+// HIER ANPASSEN: die Runden der Reihe nach, jeweils mit 2 oder 3 Möglichkeiten
+const runden = [
+  {titel:"Morgens",     zeit:"09:30", wahl:["cafe","bett"]},
+  {titel:"Vormittags",  zeit:"11:00", wahl:["park","museum"]},
+  {titel:"Mittags",     zeit:"13:00", wahl:["markt","eis"]},
+  {titel:"Nachmittags", zeit:"15:30", wahl:["markt","museum","eis"]},
+  {titel:"Abends",      zeit:"18:30", wahl:["essen","kochen"]},
+  {titel:"Zum Schluss", zeit:"21:00", wahl:["film","spiele","markt"]}
+];
+const PUFFER = 30; // Minuten für den Weg
+
+const min = t => Number(t.slice(0,2))*60 + Number(t.slice(3));
+const uhr = m => String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const spiel = document.getElementById("spiel");
+let gewaehlt = [];
+
+function knopf(html, klasse, klick){
+  const b = document.createElement("button");
+  b.className = klasse; b.innerHTML = html; b.onclick = klick;
+  return b;
+}
+
+function zeigeRunde(){
+  const i = gewaehlt.length;
+  if (i === runden.length) return zeigePlan();
+  const r = runden[i];
+  spiel.innerHTML = "<h2>"+r.titel+"</h2><p style='text-align:center'>Frage "+(i+1)+" von "+runden.length+"</p><div class='karten'></div>";
+  // schon Gewähltes wird nicht nochmal angeboten, nicht Gewähltes darf wiederkommen
+  r.wahl.filter(k => !gewaehlt.includes(k)).forEach(k => {
+    spiel.lastChild.appendChild(knopf("<span>"+A[k].icon+"</span>"+A[k].name, "karte",
+      () => { gewaehlt.push(k); zeigeRunde(); }));
+  });
+  if (i) spiel.appendChild(knopf("Zurück", "haupt", () => { gewaehlt.pop(); zeigeRunde(); }));
+}
+
+function zeigePlan(){
+  let frei = 0;
+  const zeilen = gewaehlt.map((k,i) => {
+    const start = Math.max(min(runden[i].zeit), frei);
+    frei = start + A[k].dauer + PUFFER;
+    return uhr(start)+" – "+uhr(start+A[k].dauer)+" "+A[k].icon+" "+A[k].name;
+  });
+  const text = "Unser Tag:\n" + zeilen.join("\n");
+  spiel.innerHTML = "<h2>Unser Tag</h2><ol>" + zeilen.map(z => "<li>"+z+"</li>").join("") +
+    "</ol><a class='haupt' href='https://wa.me/?text="+encodeURIComponent(text)+"'>Per WhatsApp schicken</a>";
+  spiel.appendChild(knopf("Nochmal von vorne", "haupt", () => { gewaehlt = []; zeigeRunde(); }));
+}
+zeigeRunde();
+</script>
+</body>
+</html>
